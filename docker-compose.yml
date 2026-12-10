@@ -1,36 +1,37 @@
-version: '3.8'
-
 services:
   web:
     build: .
+    container_name: club_leon_web
+    restart: unless-stopped
     ports:
-      - "8080:80" # Tu app estará en http://localhost:8080
-    volumes:
-      - .:/var/www/html # Sincroniza tus cambios en código al instante
+      - "80:80"
     environment:
-      # Variables de entorno para conectar a la BD de Docker
       - DB_HOST=db
       - DB_NAME=club_leon
       - DB_USER=root
       - DB_PASS=admin
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   db:
     image: mysql:8.0
-    restart: always
+    container_name: club_leon_db
+    restart: unless-stopped
+    # Optimizado para instancias EC2 t3.micro (1 GB RAM)
+    command: --performance_schema=OFF --innodb_buffer_pool_size=64M
     environment:
       - MYSQL_ROOT_PASSWORD=admin
       - MYSQL_DATABASE=club_leon
-    ports:
-      # Mapeamos el puerto 3307 externo al 3306 interno 
-      # para evitar que choque con tu MySQL de XAMPP (que usa el 3306)
-      - "3307:3306" 
     volumes:
-      # Guarda la información de la base de datos para que no se pierda al apagar Docker
       - db_data:/var/lib/mysql
-      # Aquí se lee tu init.sql para crear las tablas automáticamente
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql 
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-padmin"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
 
 volumes:
   db_data:

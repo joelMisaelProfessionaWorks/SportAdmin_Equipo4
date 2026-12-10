@@ -1,0 +1,22 @@
+FROM php:8.2-apache
+
+# Habilitar mod_rewrite de Apache
+RUN a2enmod rewrite
+
+# Instalar extensiones necesarias para conectar a MySQL
+RUN docker-php-ext-install pdo pdo_mysql mysqli
+
+# Permitir que require_once 'conexion.php' funcione desde cualquier subcarpeta de Backend/
+RUN echo 'include_path = ".:/var/www/html:/var/www/html/Backend"' > /usr/local/etc/php/conf.d/include-path.ini
+
+# Copiar conexion centralizada y el codigo del Backend
+COPY conexion.php /var/www/html/conexion.php
+COPY Backend/ /var/www/html/Backend/
+
+# Endpoint de salud para probes de Kubernetes (verifica conectividad con MySQL)
+COPY k8s/docker/health.php /var/www/html/health.php
+
+# Permisos para Apache
+RUN chown -R www-data:www-data /var/www/html/
+
+EXPOSE 80

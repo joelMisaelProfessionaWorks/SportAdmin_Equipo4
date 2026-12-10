@@ -126,14 +126,19 @@ function abrirModalPago({ monto, concepto, equipo }) {
             tgExp.textContent = val || 'MM/AA';
         });
 
-        document.getElementById('btnCancelarPago').addEventListener('click', () => {
-            document.body.removeChild(overlay);
+        document.getElementById('btnCancelarPago').addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (overlay && overlay.parentNode) {
+                overlay.parentNode.removeChild(overlay);
+            }
             reject(new Error("Pago cancelado por el usuario"));
         });
 
         // Submit del formulario
         form.addEventListener('submit', (e) => {
             e.preventDefault();
+            e.stopPropagation();
             
             const numLimpio = inputNum.value.replace(/\s/g, '');
             if (!isValidLuhn(numLimpio)) {
@@ -152,7 +157,9 @@ function abrirModalPago({ monto, concepto, equipo }) {
 
             // Simular respuesta bancaria (1.5 segundos)
             setTimeout(() => {
-                document.body.removeChild(overlay);
+                if (overlay && overlay.parentNode) {
+                    overlay.parentNode.removeChild(overlay);
+                }
                 
                 const marca = getCardBrand(numLimpio);
                 const ultimosDigitos = numLimpio.slice(-4);

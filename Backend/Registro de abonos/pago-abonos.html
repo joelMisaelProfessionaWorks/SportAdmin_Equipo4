@@ -6,6 +6,7 @@
   <title>Pago en Abonos - SportAdmin</title>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../Frontend/css/soccer-theme.css">
+  <link rel="stylesheet" href="../../Frontend/css/pasarela-pago.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 </head>
@@ -136,10 +137,10 @@
 
     function calcularMonto() {
       const parcialidades = document.getElementById('parcialidades').value;
-      const total = 1500;
       if (parcialidades === '2') montoSeleccionado = 250;
       else if (parcialidades === '3') montoSeleccionado = 375;
       else if (parcialidades === '4') montoSeleccionado = 500;
+      else montoSeleccionado = 0;
     }
 
     document.getElementById('formAbonos').addEventListener('submit', async function(e) {
@@ -156,8 +157,66 @@
         return;
       }
 
-      alert(`✅ Recibo de Abono registrado exitosamente para ${equipo_nombre}.`);
-      location.href = '../Registro de pagos/registro-pagos.html';
+      if (!montoSeleccionado || montoSeleccionado <= 0) {
+        alert('⚠️ Selecciona una parcialidad válida.');
+        return;
+      }
+
+      let datosTransaccion = {
+        tipo_pago: 'ABONO',
+        monto: montoSeleccionado,
+        concepto: `Abono Cuota Parcial`,
+        equipo_nombre: equipo_nombre,
+        metodo_pago: metodoPago,
+        fecha: fecha,
+        hora: new Date().toLocaleTimeString(),
+        folio: 'FOL-' + Math.floor(Math.random() * 900000 + 100000),
+        autorizacion_bancaria: 'N/A'
+      };
+
+      if (metodoPago === 'Tarjeta') {
+        try {
+          const res = await abrirModalPago({
+            monto: montoSeleccionado,
+            concepto: `Abono Cuota Parcial`,
+            equipo: equipo_nombre
+          });
+          datosTransaccion.metodo_pago = res.metodo_pago;
+          datosTransaccion.folio = res.folio;
+          datosTransaccion.autorizacion_bancaria = res.autorizacion_bancaria;
+        } catch (err) {
+          console.log("Pago cancelado por el usuario:", err);
+          return;
+        }
+      }
+
+      try {
+        const resp = await fetch('guardar_abono.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            equipo_id: equipo_id,
+            equipo_nombre: equipo_nombre,
+            monto: montoSeleccionado,
+            parcialidad: parcialidad_valor,
+            fecha: fecha,
+            metodo_pago: datosTransaccion.metodo_pago,
+            folio: datosTransaccion.folio,
+            autorizacion_bancaria: datosTransaccion.autorizacion_bancaria
+          })
+        });
+        const resData = await resp.json();
+        if (resData.success && resData.transaccion) {
+          datosTransaccion = resData.transaccion;
+        }
+      } catch (err) {
+        // Fallback local en caso de frontend offline
+      }
+
+      if (window.generarTicketPDF) {
+        generarTicketPDF(datosTransaccion);
+      }
+      alert(`✅ Recibo de Abono registrado exitosamente para ${equipo_nombre}.\nSe ha descargado el recibo oficial PDF.`);
     });
   </script>
 </body>

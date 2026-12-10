@@ -6,6 +6,7 @@
   <title>Pago de Arbitraje - SportAdmin</title>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../Frontend/css/soccer-theme.css">
+  <link rel="stylesheet" href="../../Frontend/css/pasarela-pago.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 </head>
@@ -65,7 +66,7 @@
               </label>
               <select id="metodo_pago" class="form-control-pro" required>
                 <option value="">-- Seleccionar Método --</option>
-                <option value="Efectivo">Efectivo</option>
+                <option value="Efectivo">Efectivo en Caja</option>
                 <option value="Tarjeta">Tarjeta de Crédito / Débito</option>
               </select>
             </div>
@@ -146,14 +147,45 @@
       const equipo_nombre = equipoSelect.options[equipoSelect.selectedIndex]?.text;
       const jornada = document.getElementById('parcialidades').value;
       const metodo = document.getElementById('metodo_pago').value;
+      const fecha = document.getElementById('fecha').value;
 
       if (!equipo_id || !jornada || !metodo) {
         alert('⚠️ Selecciona equipo, jornada y método de pago.');
         return;
       }
 
-      alert(`✅ Pago de arbitraje registrado exitosamente para ${equipo_nombre} (${jornada}).`);
-      location.href = '../Registro de pagos/registro-pagos.html';
+      let datosTransaccion = {
+        tipo_pago: 'ARBITRAJE',
+        monto: montoSeleccionado,
+        concepto: `Pago Arbitraje (${jornada})`,
+        equipo_nombre: equipo_nombre,
+        metodo_pago: metodo,
+        fecha: fecha,
+        hora: new Date().toLocaleTimeString(),
+        folio: 'FOL-' + Math.floor(Math.random() * 900000 + 100000),
+        autorizacion_bancaria: 'N/A'
+      };
+
+      if (metodo === 'Tarjeta') {
+        try {
+          const res = await abrirModalPago({
+            monto: montoSeleccionado,
+            concepto: `Pago Arbitraje (${jornada})`,
+            equipo: equipo_nombre
+          });
+          datosTransaccion.metodo_pago = res.metodo_pago;
+          datosTransaccion.folio = res.folio;
+          datosTransaccion.autorizacion_bancaria = res.autorizacion_bancaria;
+        } catch (err) {
+          console.log("Pago cancelado por el usuario:", err);
+          return;
+        }
+      }
+
+      if (window.generarTicketPDF) {
+        generarTicketPDF(datosTransaccion);
+      }
+      alert(`✅ Pago de arbitraje registrado exitosamente para ${equipo_nombre} (${jornada}).\nSe ha descargado el recibo oficial PDF.`);
     });
   </script>
 </body>

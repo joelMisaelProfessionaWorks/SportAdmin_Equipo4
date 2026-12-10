@@ -1,0 +1,15 @@
+FROM nginx:1.27-alpine
+
+# Configuracion de Nginx (archivos estaticos + reverse proxy al Backend PHP)
+COPY k8s/docker/nginx.conf /etc/nginx/conf.d/default.conf
+
+# Copiar vistas estaticas del Frontend y vistas HTML de los modulos
+COPY index.html /usr/share/nginx/html/index.html
+COPY login_futbolero.html /usr/share/nginx/html/login_futbolero.html
+COPY Frontend/ /usr/share/nginx/html/Frontend/
+COPY Backend/ /usr/share/nginx/html/Backend/
+
+# Eliminar archivos .php del contenedor Frontend (solo se sirven en el pod Backend)
+RUN find /usr/share/nginx/html/Backend -type f -name '*.php' -delete
+
+EXPOSE 80

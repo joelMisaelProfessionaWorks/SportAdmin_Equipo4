@@ -1,0 +1,10 @@
+.git
+.gitignore
+respaldos
+Documentación
+Uso de IA
+practica-k8s-web
+scripts
+*.docx
+*.md
+*.tar.gz
