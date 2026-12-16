@@ -1,0 +1,47 @@
+name: Validación automática (CI)
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  no-se-encuentran-errores:
+    name: No se encuentran errores
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Validar sintaxis de archivos PHP
+        run: |
+          echo "Revisando archivos PHP..."
+          find . -type f -name "*.php" -print0 | xargs -0 -n1 php -l
+
+      - name: Validar sintaxis de archivos JavaScript
+        run: |
+          echo "Revisando archivos JavaScript..."
+          find . -type f -name "*.js" -print0 | xargs -0 -n1 node --check
+
+      - name: Validar archivos críticos y Docker Compose
+        run: |
+          echo "Verificando archivos esenciales..."
+          for f in index.html login_futbolero.html conexion.php init.sql Dockerfile docker-compose.yml; do
+            test -s "$f" || { echo "Falta o está vacío: $f"; exit 1; }
+          done
+          echo "Validando docker-compose.yml..."
+          docker compose config -q
+
+      - name: Validar construcción de imagen Docker
+        run: |
+          docker build -t sportadmin-ci-test .
+
+      - name: Resultado final de validación
+        run: |
+          echo "No se encuentran errores"
+          echo "### ✅ No se encuentran errores" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Sintaxis PHP validada correctamente (\`php -l\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Sintaxis JavaScript validada correctamente (\`node --check\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Configuración \`docker-compose.yml\` y construcción de \`Dockerfile\` validadas" >> "$GITHUB_STEP_SUMMARY"
